@@ -37,7 +37,10 @@ binti-events-php/
 │   └── js/main.js             # Mobile nav, gallery lightbox, form AJAX
 ├── api/
 │   └── submit-booking.php     # Validates form and sends Resend emails
-├── config.example.php        # Example configuration only
+├── config.example.php         # Example configuration only
+├── Dockerfile                 # PHP/Apache image for Vercel Container Runtime
+├── docker-entrypoint.sh       # Binds Apache to Vercel's runtime port
+├── .dockerignore              # Keeps local secrets out of the image
 └── .gitignore
 ```
 
@@ -46,6 +49,7 @@ binti-events-php/
 - PHP 8.1 or newer
 - PHP cURL extension enabled
 - PHP mbstring extension enabled
+- Docker Desktop for local container testing
 - HTTPS on the live website
 - A Resend account
 - A domain verified in Resend for sending email
@@ -108,11 +112,33 @@ If the owner notification fails, the form reports an error. If only the customer
 
 This is an enquiry form, NOT a reservation system. There is no live stock check, booking calendar, approval dashboard, payment collection or automatic booking confirmation. The business owner must review the enquiry and contact the customer.
 
-## Deployment
+## Deploying to Vercel
 
-This is a PHP website. Deploy it to a PHP-compatible hosting provider (for example, a cPanel/shared PHP host, or a VPS configured with PHP-FPM). Upload the project files while preserving the directory structure, point the domain's document root at the project folder, enable HTTPS, and configure the three environment variables in the hosting control panel.
+This project is packaged as a Docker container using PHP 8.3 with Apache, cURL and mbstring. Vercel's **Container Runtime is currently in beta**; confirm it is available for your Vercel account before deploying. It runs the whole PHP site (including `api/submit-booking.php`) in the container rather than translating PHP pages into Vercel Functions.
 
-**Important:** Vercel does not natively execute arbitrary PHP files as PHP serverless functions. Do not deploy this PHP version to Vercel expecting `api/submit-booking.php` to run. Use PHP hosting, or deliberately port the email endpoint to a supported runtime if Vercel hosting is mandatory.
+1. Push this repository to GitHub and import it into Vercel.
+2. Select the **Container** framework preset if Vercel does not detect the root `Dockerfile` automatically. Keep the project root as the Root Directory.
+3. Add these Production (and Preview, if required) environment variables in **Project Settings → Environment Variables**:
+   - `RESEND_API_KEY` — secret Resend API key.
+   - `BOOKING_OWNER_EMAIL` — destination email for booking enquiries.
+   - `BOOKING_FROM_EMAIL` — sender address on the verified Resend domain, e.g. `Binti Events <bookings@yourdomain.co.ke>`.
+4. Deploy. The container entrypoint configures Apache to listen on Vercel's injected `PORT`; do not set `PORT` manually.
+5. After deployment, test each PHP page, submit a test booking enquiry, and check both the owner and customer inboxes. Configure a custom domain in Vercel if needed.
+
+The Docker build intentionally excludes `.env` and `config.php`; use Vercel environment variables for production secrets. Do not commit credentials. A Vercel deployment can use ephemeral container storage, so this site must not rely on local files for permanent uploads or booking data. It currently stores no bookings on disk or in a database.
+
+### Test the production container locally
+
+With Docker Desktop running, build and run the same Apache image used for deployment:
+
+```bash
+docker build -t binti-events .
+docker run --rm -p 3000:3000 -e PORT=3000 -e RESEND_API_KEY=re_test -e BOOKING_OWNER_EMAIL=owner@example.com -e "BOOKING_FROM_EMAIL=Binti Events <bookings@example.com>" binti-events
+```
+
+Open `http://localhost:3000`. Do not submit a real booking with placeholder email settings. To test Vercel's deployment emulation locally, install the Vercel CLI and run `vercel dev`; Vercel's Container Runtime documentation requires Docker and a running Docker daemon for this workflow.
+
+For deployment to a traditional PHP host instead, the PHP project can also be deployed directly; configure the same three Resend environment variables there.
 
 ## Before launch — replace placeholders
 

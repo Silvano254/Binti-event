@@ -1,0 +1,5 @@
+.git
+.vercel
+.env
+config.php
+node_modules
