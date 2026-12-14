@@ -39,6 +39,7 @@ binti-events-php/
 │   └── submit-booking.php     # Validates form and sends Resend emails
 ├── config.example.php         # Example configuration only
 ├── Dockerfile                 # PHP/Apache image for Vercel Container Runtime
+├── Dockerfile.vercel          # Explicitly selects Vercel's Container preset
 ├── docker-entrypoint.sh       # Binds Apache to Vercel's runtime port
 ├── .dockerignore              # Keeps local secrets out of the image
 └── .gitignore
@@ -114,15 +115,15 @@ This is an enquiry form, NOT a reservation system. There is no live stock check,
 
 ## Deploying to Vercel
 
-This project is packaged as a Docker container using PHP 8.3 with Apache, cURL and mbstring. Vercel's **Container Runtime is currently in beta**; confirm it is available for your Vercel account before deploying. It runs the whole PHP site (including `api/submit-booking.php`) in the container rather than translating PHP pages into Vercel Functions.
+This project is packaged as a Docker container using PHP 8.3 with Apache, cURL and mbstring. Vercel's **Container Runtime is currently in beta**; confirm it is available for your Vercel account before deploying. It runs the whole PHP site (including `api/submit-booking.php`) in the container rather than translating PHP pages into Vercel Functions. The root `Dockerfile.vercel` is intentional: it selects the Container preset when Vercel would otherwise treat `.php` files as static downloads.
 
 1. Push this repository to GitHub and import it into Vercel.
-2. Select the **Container** framework preset if Vercel does not detect the root `Dockerfile` automatically. Keep the project root as the Root Directory.
+2. Keep the project root as the Root Directory. Vercel should detect `Dockerfile.vercel` and select the **Container** preset. If the project is already assigned another framework, change **Project Settings → Build and Deployment → Framework Preset** to **Container**, then redeploy. Do not configure a static output directory.
 3. Add these Production (and Preview, if required) environment variables in **Project Settings → Environment Variables**:
    - `RESEND_API_KEY` — secret Resend API key.
    - `BOOKING_OWNER_EMAIL` — destination email for booking enquiries.
    - `BOOKING_FROM_EMAIL` — sender address on the verified Resend domain, e.g. `Binti Events <bookings@yourdomain.co.ke>`.
-4. Deploy. The container entrypoint configures Apache to listen on Vercel's injected `PORT`; do not set `PORT` manually.
+4. Deploy. The container entrypoint configures Apache to listen on Vercel's injected `PORT`; do not set `PORT` manually. In the deployment logs, verify that Vercel builds the container image. The deployed page should return rendered HTML, not `Content-Type: application/x-httpd-php` or a PHP file download.
 5. After deployment, test each PHP page, submit a test booking enquiry, and check both the owner and customer inboxes. Configure a custom domain in Vercel if needed.
 
 The Docker build intentionally excludes `.env` and `config.php`; use Vercel environment variables for production secrets. Do not commit credentials. A Vercel deployment can use ephemeral container storage, so this site must not rely on local files for permanent uploads or booking data. It currently stores no bookings on disk or in a database.
