@@ -2,7 +2,7 @@
 set -eu
 
 # Vercel injects PORT at runtime; Apache must listen on that same port.
-PORT="${PORT:-3000}"
+PORT="${PORT:-80}"
 case "$PORT" in
   ''|*[!0-9]*) echo "PORT must be a numeric TCP port" >&2; exit 1 ;;
 esac

@@ -12,7 +12,7 @@ COPY docker-entrypoint.sh /usr/local/bin/binti-entrypoint
 RUN chmod +x /usr/local/bin/binti-entrypoint \
     && chown -R www-data:www-data /var/www/html
 
-ENV PORT=3000
-EXPOSE 3000
+ENV PORT=80
+EXPOSE 80
 
 ENTRYPOINT ["/usr/local/bin/binti-entrypoint"]
